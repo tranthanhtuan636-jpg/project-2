@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Project 2 — Static Web Starter</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <main class="container">
+    <header class="hero">
+      <span class="badge">Static Web Starter</span>
+      <h1>Xin chào từ Project 2</h1>
+      <p>Mẫu ứng dụng web tĩnh gọn nhẹ với HTML, CSS và JavaScript thuần.</p>
+    </header>
+
+    <section class="card">
+      <h2>Bộ đếm tương tác</h2>
+      <p class="counter-value" id="counterValue">0</p>
+      <div class="actions">
+        <button id="decrementBtn" type="button">-1</button>
+        <button id="resetBtn" type="button" class="secondary">Đặt lại</button>
+        <button id="incrementBtn" type="button">+1</button>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>Ghi chú nhanh</h2>
+      <form id="noteForm" class="note-form">
+        <input id="noteInput" type="text" placeholder="Nhập ghi chú..." required />
+        <button type="submit">Thêm</button>
+      </form>
+      <ul id="noteList" class="note-list"></ul>
+    </section>
+  </main>
+
+  <script src="app.js"></script>
+</body>
+</html>
