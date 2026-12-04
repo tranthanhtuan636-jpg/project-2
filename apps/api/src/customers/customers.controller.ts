@@ -1,0 +1,52 @@
+import {
+  Body,
+  Controller,
+  Delete,
+  Get,
+  Param,
+  Patch,
+  Post,
+  Query,
+  UseGuards,
+} from '@nestjs/common';
+import { JwtAuthGuard } from '../common/guards/jwt-auth.guard';
+import { CustomerStatus } from '../schemas/customer.schema';
+import { CustomersService } from './customers.service';
+import {
+  CreateCustomerBundleDto,
+  UpdateCustomerDto,
+} from './dto/customer.dto';
+
+@Controller('api/customers')
+@UseGuards(JwtAuthGuard)
+export class CustomersController {
+  constructor(private readonly customersService: CustomersService) {}
+
+  @Get()
+  search(
+    @Query('query') query?: string,
+    @Query('status') status?: CustomerStatus,
+    @Query('limit') limit?: string,
+  ): Promise<Record<string, unknown>[]> {
+    return this.customersService.searchCustomers({
+      query,
+      status,
+      limit: limit ? Number(limit) : undefined,
+    });
+  }
+
+  @Post()
+  createBundle(@Body() dto: CreateCustomerBundleDto) {
+    return this.customersService.createCustomerBundle(dto);
+  }
+
+  @Patch(':id')
+  update(@Param('id') id: string, @Body() dto: UpdateCustomerDto) {
+    return this.customersService.updateCustomer(id, dto);
+  }
+
+  @Delete(':id')
+  remove(@Param('id') id: string) {
+    return this.customersService.deleteRecord('customer', id);
+  }
+}
