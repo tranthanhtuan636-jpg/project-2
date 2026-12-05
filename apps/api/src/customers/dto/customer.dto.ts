@@ -11,6 +11,7 @@ import {
 } from 'class-validator';
 import { CustomerStatus } from '../../schemas/customer.schema';
 import { InsuranceType } from '../../schemas/policy.schema';
+import { PlateType } from '../../schemas/vehicle.schema';
 
 export class CreateCustomerInputDto {
   @IsString()
@@ -39,6 +40,10 @@ export class CreateCustomerInputDto {
 export class CreateVehicleInputDto {
   @IsString()
   licensePlate!: string;
+
+  @IsOptional()
+  @IsEnum(PlateType)
+  plateType?: PlateType;
 
   @IsOptional()
   @IsString()

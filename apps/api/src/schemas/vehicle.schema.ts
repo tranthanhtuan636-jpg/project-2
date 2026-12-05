@@ -3,6 +3,11 @@ import { HydratedDocument, Types } from 'mongoose';
 
 export type VehicleDocument = HydratedDocument<Vehicle>;
 
+export enum PlateType {
+  WHITE = 'WHITE',
+  YELLOW = 'YELLOW',
+}
+
 export function normalizeLicensePlate(plate: string): string {
   return plate.replace(/[\s.-]+/g, '').toUpperCase();
 }
@@ -19,6 +24,13 @@ export class Vehicle {
     set: normalizeLicensePlate,
   })
   licensePlate!: string;
+
+  @Prop({
+    type: String,
+    enum: Object.values(PlateType),
+    default: PlateType.WHITE,
+  })
+  plateType?: PlateType;
 
   @Prop({ trim: true })
   brand?: string;

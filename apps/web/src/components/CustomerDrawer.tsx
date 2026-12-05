@@ -6,6 +6,7 @@ import {
   apiFetch,
   CustomerStatus,
   InsuranceType,
+  PlateType,
 } from '@/lib/api';
 import { useToast } from './Toast';
 
@@ -25,13 +26,12 @@ export function CustomerDrawer({
 
   const [fullName, setFullName] = useState('');
   const [phone, setPhone] = useState('');
-  const [zaloName, setZaloName] = useState('');
-  const [tiktokHandle, setTiktokHandle] = useState('');
   const [status, setStatus] = useState<CustomerStatus>('NEW_INQUIRY');
   const [notes, setNotes] = useState('');
 
   const [includeVehicle, setIncludeVehicle] = useState(true);
   const [licensePlate, setLicensePlate] = useState('');
+  const [plateType, setPlateType] = useState<PlateType>('WHITE');
   const [brand, setBrand] = useState('');
   const [model, setModel] = useState('');
   const [manufactureYear, setManufactureYear] = useState('');
@@ -63,8 +63,6 @@ export function CustomerDrawer({
         customer: {
           fullName,
           phone,
-          zaloName: zaloName || undefined,
-          tiktokHandle: tiktokHandle || undefined,
           status,
           notes: notes || undefined,
         },
@@ -73,6 +71,7 @@ export function CustomerDrawer({
       if (includeVehicle && licensePlate.trim()) {
         payload.vehicle = {
           licensePlate,
+          plateType,
           brand: brand || undefined,
           model: model || undefined,
           manufactureYear: manufactureYear
@@ -103,10 +102,9 @@ export function CustomerDrawer({
       showToast('Đã lưu khách hàng mới thành công');
       setFullName('');
       setPhone('');
-      setZaloName('');
-      setTiktokHandle('');
       setNotes('');
       setLicensePlate('');
+      setPlateType('WHITE');
       setBrand('');
       setModel('');
       setManufactureYear('');
@@ -145,12 +143,7 @@ export function CustomerDrawer({
         }}
       >
         <div className="flex items-center justify-between">
-          <div>
-            <h2 className="text-lg font-semibold">Thêm Khách hàng & Hợp đồng</h2>
-            <p className="text-xs" style={{ color: 'var(--text-secondary)' }}>
-              Nhập thông tin từ TikTok / Zalo @_baohiemototoanquoc
-            </p>
-          </div>
+          <h2 className="text-lg font-semibold">Thêm Khách hàng & Hợp đồng</h2>
           <button
             type="button"
             onClick={onClose}
@@ -188,26 +181,6 @@ export function CustomerDrawer({
                   value={phone}
                   onChange={(e) => setPhone(e.target.value)}
                   placeholder="0912345678"
-                  className={inputClass}
-                  style={inputStyle}
-                />
-              </div>
-              <div>
-                <label className="block text-xs mb-1">Tên Zalo</label>
-                <input
-                  value={zaloName}
-                  onChange={(e) => setZaloName(e.target.value)}
-                  placeholder="Zalo khách"
-                  className={inputClass}
-                  style={inputStyle}
-                />
-              </div>
-              <div>
-                <label className="block text-xs mb-1">TikTok Handle / Link</label>
-                <input
-                  value={tiktokHandle}
-                  onChange={(e) => setTiktokHandle(e.target.value)}
-                  placeholder="@khach_tiktok"
                   className={inputClass}
                   style={inputStyle}
                 />
@@ -269,6 +242,18 @@ export function CustomerDrawer({
                     className={inputClass}
                     style={inputStyle}
                   />
+                </div>
+                <div>
+                  <label className="block text-xs mb-1">Loại biển số *</label>
+                  <select
+                    value={plateType}
+                    onChange={(e) => setPlateType(e.target.value as PlateType)}
+                    className={inputClass}
+                    style={inputStyle}
+                  >
+                    <option value="WHITE">Biển trắng (Không kinh doanh)</option>
+                    <option value="YELLOW">Biển vàng (Kinh doanh)</option>
+                  </select>
                 </div>
                 <div>
                   <label className="block text-xs mb-1">Hãng xe</label>

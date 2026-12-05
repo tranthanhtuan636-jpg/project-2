@@ -12,6 +12,7 @@ import {
   CustomerStatus,
   formatDate,
   formatVND,
+  PLATE_TYPE_LABEL,
 } from '@/lib/api';
 
 function CustomersContent() {
@@ -186,10 +187,31 @@ function CustomersContent() {
                         <td className="py-3 px-4">
                           {c.vehicles?.length ? (
                             c.vehicles.map((v) => (
-                              <div key={v._id} className="text-xs">
+                              <div key={v._id} className="text-xs flex items-center gap-1.5 flex-wrap">
                                 <span className="font-semibold tabular-nums">
                                   {v.licensePlate}
-                                </span>{' '}
+                                </span>
+                                {v.plateType && (
+                                  <span
+                                    className="px-1.5 py-0.5 rounded text-[10px] font-medium border"
+                                    style={{
+                                      backgroundColor:
+                                        v.plateType === 'YELLOW'
+                                          ? 'rgba(234, 179, 8, 0.16)'
+                                          : 'var(--bg-surface)',
+                                      borderColor:
+                                        v.plateType === 'YELLOW'
+                                          ? 'rgba(202, 138, 4, 0.4)'
+                                          : 'var(--border-subtle)',
+                                      color:
+                                        v.plateType === 'YELLOW'
+                                          ? '#a16207'
+                                          : 'var(--text-secondary)',
+                                    }}
+                                  >
+                                    {PLATE_TYPE_LABEL[v.plateType]}
+                                  </span>
+                                )}
                                 <span style={{ color: 'var(--text-muted)' }}>
                                   {[v.brand, v.model, v.manufactureYear]
                                     .filter(Boolean)

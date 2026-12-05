@@ -6,10 +6,13 @@ export type CustomerStatus =
 
 export type InsuranceType = 'TNDS' | 'VAT_CHAT' | 'COMBO';
 
+export type PlateType = 'WHITE' | 'YELLOW';
+
 export interface Vehicle {
   _id: string;
   customerId: string;
   licensePlate: string;
+  plateType?: PlateType;
   brand?: string;
   model?: string;
   manufactureYear?: number;
@@ -145,4 +148,9 @@ export const INSURANCE_TYPE_LABEL: Record<InsuranceType, string> = {
   TNDS: 'TNDS Bắt buộc',
   VAT_CHAT: 'Vật chất xe',
   COMBO: 'Combo TNDS + Vật chất',
+};
+
+export const PLATE_TYPE_LABEL: Record<PlateType, string> = {
+  WHITE: 'Biển trắng',
+  YELLOW: 'Biển vàng',
 };

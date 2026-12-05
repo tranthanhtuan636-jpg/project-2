@@ -5,6 +5,7 @@ import { CustomersService } from '../customers/customers.service';
 import { PoliciesService } from '../policies/policies.service';
 import { CustomerStatus } from '../schemas/customer.schema';
 import { InsuranceType } from '../schemas/policy.schema';
+import { PlateType } from '../schemas/vehicle.schema';
 import { StatsService } from '../stats/stats.service';
 
 @Injectable()
@@ -75,6 +76,7 @@ export class McpRegistryService {
         vehicle: z
           .object({
             licensePlate: z.string(),
+            plateType: z.nativeEnum(PlateType).optional(),
             brand: z.string().optional(),
             model: z.string().optional(),
             manufactureYear: z.number().int().optional(),
