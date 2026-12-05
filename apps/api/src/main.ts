@@ -8,11 +8,22 @@ async function bootstrap() {
   const config = app.get(ConfigService);
 
   const corsOrigin = config.get<string>('CORS_ORIGIN')?.trim();
+  const defaultOrigins = [
+    'https://bao-hiem-oto.vercel.app',
+    'http://localhost:3000',
+  ];
+  const allowedOrigins =
+    !corsOrigin || corsOrigin === '*'
+      ? true
+      : Array.from(
+          new Set([
+            ...defaultOrigins,
+            ...corsOrigin.split(',').map((o) => o.trim().replace(/\/+$/, '')),
+          ]),
+        );
+
   app.enableCors({
-    origin:
-      !corsOrigin || corsOrigin === '*'
-        ? true
-        : corsOrigin.split(',').map((o) => o.trim().replace(/\/+$/, '')),
+    origin: allowedOrigins,
     credentials: true,
   });
 
