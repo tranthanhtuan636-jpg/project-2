@@ -37,7 +37,7 @@ jobs:
   deploy-render:
     name: Trigger Render Deploy
     needs: ci
-    if: github.ref == 'refs/heads/main' && github.event_name == 'push' && secrets.RENDER_DEPLOY_HOOK_URL != ''
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
     runs-on: ubuntu-latest
     steps:
       - name: Call Render Deploy Hook
@@ -46,7 +46,7 @@ jobs:
   deploy-vercel:
     name: Deploy Frontend to Vercel
     needs: ci
-    if: github.ref == 'refs/heads/main' && github.event_name == 'push' && secrets.VERCEL_TOKEN != ''
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
