@@ -15,6 +15,15 @@ export enum PaymentStatus {
   PAID = 'PAID',
 }
 
+export enum RenewalCareStatus {
+  NOT_CONTACTED = 'NOT_CONTACTED',
+  CONTACTED = 'CONTACTED',
+  QUOTED = 'QUOTED',
+  CALLBACK_SCHEDULED = 'CALLBACK_SCHEDULED',
+  RENEWED = 'RENEWED',
+  NOT_RENEWING = 'NOT_RENEWING',
+}
+
 @Schema({ timestamps: true, collection: 'policies' })
 export class InsurancePolicy {
   @Prop({ type: Types.ObjectId, ref: 'Customer', required: true })
@@ -60,6 +69,19 @@ export class InsurancePolicy {
     default: PaymentStatus.UNPAID,
   })
   paymentStatus?: PaymentStatus;
+
+  @Prop({
+    type: String,
+    enum: Object.values(RenewalCareStatus),
+    default: RenewalCareStatus.NOT_CONTACTED,
+  })
+  careStatus?: RenewalCareStatus;
+
+  @Prop()
+  callbackDate?: Date;
+
+  @Prop({ type: Types.ObjectId, ref: 'InsurancePolicy' })
+  renewedPolicyId?: Types.ObjectId;
 
   @Prop({ default: false })
   isRenewed!: boolean;

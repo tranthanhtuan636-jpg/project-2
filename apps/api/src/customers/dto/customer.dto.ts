@@ -33,6 +33,10 @@ export class CreateCustomerInputDto {
   receivedDate?: string;
 
   @IsOptional()
+  @IsDateString()
+  nextCareDate?: string;
+
+  @IsOptional()
   @IsString()
   notes?: string;
 }
@@ -143,6 +147,10 @@ export class UpdateCustomerDto {
   @IsOptional()
   @IsDateString()
   receivedDate?: string;
+
+  @IsOptional()
+  @IsDateString()
+  nextCareDate?: string;
 
   @IsOptional()
   @IsString()

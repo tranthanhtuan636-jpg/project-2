@@ -63,6 +63,26 @@ function CustomersContent() {
     }
   };
 
+  const handleCareDateChange = async (id: string, nextCareDate: string) => {
+    try {
+      await apiFetch(`/customers/${id}`, {
+        method: 'PATCH',
+        body: JSON.stringify({ nextCareDate: nextCareDate || null }),
+      });
+      setCustomers((prev) =>
+        prev.map((c) =>
+          c._id === id ? { ...c, nextCareDate: nextCareDate || undefined } : c,
+        ),
+      );
+      showToast('Đã cập nhật lịch hẹn chăm sóc');
+    } catch (err) {
+      showToast(
+        err instanceof Error ? err.message : 'Cập nhật lịch hẹn thất bại',
+        'error',
+      );
+    }
+  };
+
   const handleDelete = async (id: string, name: string) => {
     if (!confirm(`Xóa khách hàng "${name}" và toàn bộ xe/hợp đồng liên quan?`)) {
       return;
@@ -163,6 +183,7 @@ function CustomersContent() {
                     <th className="py-3 px-4">Biển số & Xe</th>
                     <th className="py-3 px-4">Hợp đồng gần nhất</th>
                     <th className="py-3 px-4">Trạng thái</th>
+                    <th className="py-3 px-4">Hẹn chăm sóc</th>
                     <th className="py-3 px-4 text-right">Thao tác</th>
                   </tr>
                 </thead>
@@ -272,6 +293,26 @@ function CustomersContent() {
                               <option value="FAILED">Không thành công</option>
                             </select>
                           </div>
+                        </td>
+                        <td className="py-3 px-4">
+                          <input
+                            type="date"
+                            value={
+                              c.nextCareDate
+                                ? new Date(c.nextCareDate)
+                                    .toISOString()
+                                    .slice(0, 10)
+                                : ''
+                            }
+                            onChange={(e) =>
+                              handleCareDateChange(c._id, e.target.value)
+                            }
+                            className="text-xs px-2 py-1 rounded border tabular-nums"
+                            style={{
+                              backgroundColor: 'var(--bg-canvas)',
+                              borderColor: 'var(--border-subtle)',
+                            }}
+                          />
                         </td>
                         <td className="py-3 px-4 text-right">
                           <button

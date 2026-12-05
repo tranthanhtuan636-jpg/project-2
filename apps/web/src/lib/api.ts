@@ -24,6 +24,14 @@ export type VehicleUsage = 'NON_COMMERCIAL' | 'COMMERCIAL_TRANSPORT';
 
 export type PaymentStatus = 'UNPAID' | 'PARTIAL' | 'PAID';
 
+export type RenewalCareStatus =
+  | 'NOT_CONTACTED'
+  | 'CONTACTED'
+  | 'QUOTED'
+  | 'CALLBACK_SCHEDULED'
+  | 'RENEWED'
+  | 'NOT_RENEWING';
+
 export interface Vehicle {
   _id: string;
   customerId: string;
@@ -59,6 +67,7 @@ export interface CustomerItem {
   status: CustomerStatus;
   source?: CustomerSource;
   receivedDate?: string;
+  nextCareDate?: string;
   notes?: string;
   createdAt: string;
   updatedAt: string;
@@ -72,23 +81,57 @@ export interface ExpiringPolicyItem extends InsurancePolicy {
   daysRemaining: number;
 }
 
+export interface ReminderItem {
+  kind: 'policy' | 'customer_care';
+  _id: string;
+  customer?: CustomerItem;
+  vehicle?: Vehicle | null;
+  insuranceType: InsuranceType | null;
+  insurerName: string;
+  endDate?: string;
+  premiumAmount: number;
+  careStatus: RenewalCareStatus;
+  callbackDate?: string;
+  daysRemaining: number;
+  milestoneLabel: string;
+}
+
+export interface DashboardReminders {
+  counts: {
+    today: number;
+    within25Days: number;
+    within7Days: number;
+    overdue: number;
+  };
+  todayItems: ReminderItem[];
+  within25DaysItems: ReminderItem[];
+  within7DaysItems: ReminderItem[];
+  overdueItems: ReminderItem[];
+}
+
 export interface InsuranceStats {
   year: number;
   month: number | null;
   totalRevenue: number;
   totalCommission: number;
+  totalCustomers: number;
+  closedCustomers: number;
   totalVehicles: number;
   totalPolicies: number;
-  byInsuranceType: Record<
-    string,
-    { count: number; revenue: number; commission: number }
-  >;
   byCustomerStatus: Record<string, number>;
   monthlyTrend: Array<{
     month: number;
     revenue: number;
     commission: number;
-    policies: number;
+  }>;
+  byInsurer: Array<{
+    insurerName: string;
+    revenue: number;
+  }>;
+  bySource: Array<{
+    source: CustomerSource;
+    count: number;
+    percentage: number;
   }>;
 }
 
@@ -158,7 +201,11 @@ export function formatVND(amount: number): string {
 
 export function formatDate(dateStr?: string): string {
   if (!dateStr) return '—';
-  return new Date(dateStr).toLocaleDateString('vi-VN');
+  return new Date(dateStr).toLocaleDateString('vi-VN', {
+    day: '2-digit',
+    month: '2-digit',
+    year: 'numeric',
+  });
 }
 
 export const INSURANCE_TYPE_LABEL: Record<InsuranceType, string> = {
@@ -172,4 +219,33 @@ export const PLATE_TYPE_LABEL: Record<PlateType, string> = {
   YELLOW: 'Biển vàng',
   NO_PLATE: 'Chưa có biển số',
   OTHER: 'Khác',
+};
+
+export const CUSTOMER_SOURCE_LABEL: Record<CustomerSource, string> = {
+  FACEBOOK: 'Facebook',
+  TIKTOK: 'TikTok',
+  ZALO: 'Zalo',
+  REFERRAL: 'Khách giới thiệu',
+  COLLABORATOR: 'Cộng tác viên',
+  RETURNING: 'Khách cũ',
+  OTHER: 'Khác',
+};
+
+export const RENEWAL_CARE_LABEL: Record<RenewalCareStatus, string> = {
+  NOT_CONTACTED: 'Chưa liên hệ',
+  CONTACTED: 'Đã liên hệ',
+  QUOTED: 'Đã gửi báo giá',
+  CALLBACK_SCHEDULED: 'Hẹn liên hệ lại',
+  RENEWED: 'Đã tái tục',
+  NOT_RENEWING: 'Không tái tục',
+};
+
+export const CUSTOMER_STATUS_LABEL: Record<CustomerStatus, string> = {
+  NEW_INQUIRY: 'Mới hỏi giá',
+  CONSULTING: 'Đang tư vấn',
+  QUOTED: 'Đã gửi báo giá',
+  CLOSED: 'Đã chốt',
+  FAILED: 'Không thành công',
+  EXPIRING_SOON: 'Sắp hết hạn',
+  RENEWED: 'Đã gia hạn',
 };

@@ -54,6 +54,12 @@ export class Customer {
   @Prop()
   receivedDate?: Date;
 
+  @Prop()
+  nextCareDate?: Date;
+
+  @Prop({ type: [Date], default: [] })
+  activityDates?: Date[];
+
   @Prop({ trim: true })
   notes?: string;
 }

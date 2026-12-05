@@ -95,14 +95,28 @@ export class CustomersService {
       phone: dto.customer.phone.trim(),
     });
 
+    const activityDate = dto.customer.receivedDate
+      ? new Date(dto.customer.receivedDate)
+      : new Date();
+
     if (!customer) {
       customer = await this.customerModel.create({
         ...dto.customer,
         status: dto.customer.status ?? CustomerStatus.NEW_INQUIRY,
-        receivedDate: dto.customer.receivedDate
-          ? new Date(dto.customer.receivedDate)
+        receivedDate: activityDate,
+        nextCareDate: dto.customer.nextCareDate
+          ? new Date(dto.customer.nextCareDate)
           : undefined,
+        activityDates: [activityDate],
       });
+    } else {
+      await this.customerModel.updateOne(
+        { _id: customer._id },
+        {
+          $push: { activityDates: activityDate },
+          ...(dto.customer.status ? { $set: { status: dto.customer.status } } : {}),
+        },
+      );
     }
 
     let vehicle: VehicleDocument | null = null;
@@ -151,8 +165,15 @@ export class CustomersService {
     if (!Types.ObjectId.isValid(id)) {
       throw new BadRequestException('ID khách hàng không hợp lệ');
     }
+    const updatePayload: Record<string, unknown> = { ...dto };
+    if (dto.receivedDate) {
+      updatePayload.receivedDate = new Date(dto.receivedDate);
+    }
+    if (dto.nextCareDate) {
+      updatePayload.nextCareDate = new Date(dto.nextCareDate);
+    }
     const updated = await this.customerModel
-      .findByIdAndUpdate(id, { $set: dto }, { new: true })
+      .findByIdAndUpdate(id, { $set: updatePayload }, { new: true })
       .lean();
     if (!updated) {
       throw new NotFoundException('Không tìm thấy khách hàng');

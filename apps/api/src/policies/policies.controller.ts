@@ -8,7 +8,7 @@ import {
   UseGuards,
 } from '@nestjs/common';
 import { JwtAuthGuard } from '../common/guards/jwt-auth.guard';
-import { UpdatePolicyDto } from './dto/policy.dto';
+import { UpdatePolicyCareDto, UpdatePolicyDto } from './dto/policy.dto';
 import { ExpiryWindow, PoliciesService } from './policies.service';
 
 @Controller('api/policies')
@@ -27,6 +27,16 @@ export class PoliciesController {
       fromDate,
       toDate,
     });
+  }
+
+  @Get('reminders')
+  getReminders(): Promise<Record<string, unknown>> {
+    return this.policiesService.getReminders();
+  }
+
+  @Patch(':id/care')
+  updateCare(@Param('id') id: string, @Body() dto: UpdatePolicyCareDto) {
+    return this.policiesService.updatePolicyCare(id, dto);
   }
 
   @Patch(':id')
