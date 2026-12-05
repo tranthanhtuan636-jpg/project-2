@@ -7,9 +7,12 @@ async function bootstrap() {
   const app = await NestFactory.create(AppModule);
   const config = app.get(ConfigService);
 
-  const corsOrigin = config.get<string>('CORS_ORIGIN');
+  const corsOrigin = config.get<string>('CORS_ORIGIN')?.trim();
   app.enableCors({
-    origin: corsOrigin ? corsOrigin.split(',').map((o) => o.trim()) : true,
+    origin:
+      !corsOrigin || corsOrigin === '*'
+        ? true
+        : corsOrigin.split(',').map((o) => o.trim().replace(/\/+$/, '')),
     credentials: true,
   });
 
