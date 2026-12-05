@@ -1,36 +1,53 @@
 export type CustomerStatus =
   | 'NEW_INQUIRY'
+  | 'CONSULTING'
+  | 'QUOTED'
   | 'CLOSED'
+  | 'FAILED'
   | 'EXPIRING_SOON'
   | 'RENEWED';
 
+export type CustomerSource =
+  | 'FACEBOOK'
+  | 'TIKTOK'
+  | 'ZALO'
+  | 'REFERRAL'
+  | 'COLLABORATOR'
+  | 'RETURNING'
+  | 'OTHER';
+
 export type InsuranceType = 'TNDS' | 'VAT_CHAT' | 'COMBO';
 
-export type PlateType = 'WHITE' | 'YELLOW';
+export type PlateType = 'WHITE' | 'YELLOW' | 'NO_PLATE' | 'OTHER';
+
+export type VehicleUsage = 'NON_COMMERCIAL' | 'COMMERCIAL_TRANSPORT';
+
+export type PaymentStatus = 'UNPAID' | 'PARTIAL' | 'PAID';
 
 export interface Vehicle {
   _id: string;
   customerId: string;
-  licensePlate: string;
+  licensePlate?: string;
   plateType?: PlateType;
   brand?: string;
   model?: string;
   manufactureYear?: number;
-  chassisNumber?: string;
-  engineNumber?: string;
+  usageType?: VehicleUsage;
 }
 
 export interface InsurancePolicy {
   _id: string;
   customerId: string;
-  vehicleId: string;
+  vehicleId?: string;
   insuranceType: InsuranceType;
   insurerName: string;
-  policyNumber?: string;
+  closedDate?: string;
   startDate: string;
   endDate: string;
   premiumAmount: number;
+  commissionRate?: number;
   commissionAmount: number;
+  paymentStatus?: PaymentStatus;
   isRenewed: boolean;
   notes?: string;
 }
@@ -39,9 +56,9 @@ export interface CustomerItem {
   _id: string;
   fullName: string;
   phone: string;
-  zaloName?: string;
-  tiktokHandle?: string;
   status: CustomerStatus;
+  source?: CustomerSource;
+  receivedDate?: string;
   notes?: string;
   createdAt: string;
   updatedAt: string;
@@ -145,12 +162,14 @@ export function formatDate(dateStr?: string): string {
 }
 
 export const INSURANCE_TYPE_LABEL: Record<InsuranceType, string> = {
-  TNDS: 'TNDS Bắt buộc',
-  VAT_CHAT: 'Vật chất xe',
-  COMBO: 'Combo TNDS + Vật chất',
+  TNDS: 'TNDS bắt buộc',
+  VAT_CHAT: 'Bảo hiểm thân vỏ',
+  COMBO: 'Cả hai',
 };
 
 export const PLATE_TYPE_LABEL: Record<PlateType, string> = {
   WHITE: 'Biển trắng',
   YELLOW: 'Biển vàng',
+  NO_PLATE: 'Chưa có biển số',
+  OTHER: 'Khác',
 };

@@ -115,9 +115,10 @@ function CustomersContent() {
           >
             <option value="">Tất cả trạng thái</option>
             <option value="NEW_INQUIRY">Mới hỏi giá</option>
+            <option value="CONSULTING">Đang tư vấn</option>
+            <option value="QUOTED">Đã gửi báo giá</option>
             <option value="CLOSED">Đã chốt</option>
-            <option value="EXPIRING_SOON">Sắp hết hạn</option>
-            <option value="RENEWED">Đã gia hạn</option>
+            <option value="FAILED">Không thành công</option>
           </select>
         </div>
 
@@ -181,7 +182,6 @@ function CustomersContent() {
                             style={{ color: 'var(--text-secondary)' }}
                           >
                             {c.phone}
-                            {c.tiktokHandle ? ` · ${c.tiktokHandle}` : ''}
                           </div>
                         </td>
                         <td className="py-3 px-4">
@@ -266,9 +266,10 @@ function CustomersContent() {
                               }}
                             >
                               <option value="NEW_INQUIRY">Mới hỏi giá</option>
+                              <option value="CONSULTING">Đang tư vấn</option>
+                              <option value="QUOTED">Đã gửi báo giá</option>
                               <option value="CLOSED">Đã chốt</option>
-                              <option value="EXPIRING_SOON">Sắp hết hạn</option>
-                              <option value="RENEWED">Đã gia hạn</option>
+                              <option value="FAILED">Không thành công</option>
                             </select>
                           </div>
                         </td>

@@ -9,9 +9,9 @@ import {
   Min,
   ValidateNested,
 } from 'class-validator';
-import { CustomerStatus } from '../../schemas/customer.schema';
-import { InsuranceType } from '../../schemas/policy.schema';
-import { PlateType } from '../../schemas/vehicle.schema';
+import { CustomerSource, CustomerStatus } from '../../schemas/customer.schema';
+import { InsuranceType, PaymentStatus } from '../../schemas/policy.schema';
+import { PlateType, VehicleUsage } from '../../schemas/vehicle.schema';
 
 export class CreateCustomerInputDto {
   @IsString()
@@ -21,16 +21,16 @@ export class CreateCustomerInputDto {
   phone!: string;
 
   @IsOptional()
-  @IsString()
-  zaloName?: string;
-
-  @IsOptional()
-  @IsString()
-  tiktokHandle?: string;
-
-  @IsOptional()
   @IsEnum(CustomerStatus)
   status?: CustomerStatus;
+
+  @IsOptional()
+  @IsEnum(CustomerSource)
+  source?: CustomerSource;
+
+  @IsOptional()
+  @IsDateString()
+  receivedDate?: string;
 
   @IsOptional()
   @IsString()
@@ -38,8 +38,9 @@ export class CreateCustomerInputDto {
 }
 
 export class CreateVehicleInputDto {
+  @IsOptional()
   @IsString()
-  licensePlate!: string;
+  licensePlate?: string;
 
   @IsOptional()
   @IsEnum(PlateType)
@@ -58,12 +59,8 @@ export class CreateVehicleInputDto {
   manufactureYear?: number;
 
   @IsOptional()
-  @IsString()
-  chassisNumber?: string;
-
-  @IsOptional()
-  @IsString()
-  engineNumber?: string;
+  @IsEnum(VehicleUsage)
+  usageType?: VehicleUsage;
 }
 
 export class CreatePolicyInputDto {
@@ -74,8 +71,8 @@ export class CreatePolicyInputDto {
   insurerName!: string;
 
   @IsOptional()
-  @IsString()
-  policyNumber?: string;
+  @IsDateString()
+  closedDate?: string;
 
   @IsDateString()
   startDate!: string;
@@ -90,7 +87,16 @@ export class CreatePolicyInputDto {
   @IsOptional()
   @IsNumber()
   @Min(0)
+  commissionRate?: number;
+
+  @IsOptional()
+  @IsNumber()
+  @Min(0)
   commissionAmount?: number;
+
+  @IsOptional()
+  @IsEnum(PaymentStatus)
+  paymentStatus?: PaymentStatus;
 
   @IsOptional()
   @IsBoolean()
@@ -127,16 +133,16 @@ export class UpdateCustomerDto {
   phone?: string;
 
   @IsOptional()
-  @IsString()
-  zaloName?: string;
-
-  @IsOptional()
-  @IsString()
-  tiktokHandle?: string;
-
-  @IsOptional()
   @IsEnum(CustomerStatus)
   status?: CustomerStatus;
+
+  @IsOptional()
+  @IsEnum(CustomerSource)
+  source?: CustomerSource;
+
+  @IsOptional()
+  @IsDateString()
+  receivedDate?: string;
 
   @IsOptional()
   @IsString()

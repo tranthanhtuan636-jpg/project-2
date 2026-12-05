@@ -9,13 +9,19 @@ export enum InsuranceType {
   COMBO = 'COMBO',
 }
 
+export enum PaymentStatus {
+  UNPAID = 'UNPAID',
+  PARTIAL = 'PARTIAL',
+  PAID = 'PAID',
+}
+
 @Schema({ timestamps: true, collection: 'policies' })
 export class InsurancePolicy {
   @Prop({ type: Types.ObjectId, ref: 'Customer', required: true })
   customerId!: Types.ObjectId;
 
-  @Prop({ type: Types.ObjectId, ref: 'Vehicle', required: true })
-  vehicleId!: Types.ObjectId;
+  @Prop({ type: Types.ObjectId, ref: 'Vehicle' })
+  vehicleId?: Types.ObjectId;
 
   @Prop({
     type: String,
@@ -30,6 +36,9 @@ export class InsurancePolicy {
   @Prop({ trim: true })
   policyNumber?: string;
 
+  @Prop()
+  closedDate?: Date;
+
   @Prop({ required: true })
   startDate!: Date;
 
@@ -40,7 +49,17 @@ export class InsurancePolicy {
   premiumAmount!: number;
 
   @Prop({ default: 0, min: 0 })
+  commissionRate?: number;
+
+  @Prop({ default: 0, min: 0 })
   commissionAmount!: number;
+
+  @Prop({
+    type: String,
+    enum: Object.values(PaymentStatus),
+    default: PaymentStatus.UNPAID,
+  })
+  paymentStatus?: PaymentStatus;
 
   @Prop({ default: false })
   isRenewed!: boolean;

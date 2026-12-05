@@ -9,10 +9,25 @@ const STATUS_CONFIG: Record<
     color: 'var(--accent-primary)',
     bg: 'rgba(37, 99, 235, 0.12)',
   },
+  CONSULTING: {
+    label: 'Đang tư vấn',
+    color: '#0284c7',
+    bg: 'rgba(2, 132, 199, 0.12)',
+  },
+  QUOTED: {
+    label: 'Đã gửi báo giá',
+    color: '#7c3aed',
+    bg: 'rgba(124, 58, 237, 0.12)',
+  },
   CLOSED: {
     label: 'Đã chốt',
     color: 'var(--status-success)',
     bg: 'rgba(22, 163, 74, 0.12)',
+  },
+  FAILED: {
+    label: 'Không thành công',
+    color: 'var(--status-danger)',
+    bg: 'rgba(220, 38, 38, 0.12)',
   },
   EXPIRING_SOON: {
     label: 'Sắp hết hạn',

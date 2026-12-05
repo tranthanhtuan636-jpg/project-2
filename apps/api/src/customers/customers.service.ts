@@ -99,18 +99,32 @@ export class CustomersService {
       customer = await this.customerModel.create({
         ...dto.customer,
         status: dto.customer.status ?? CustomerStatus.NEW_INQUIRY,
+        receivedDate: dto.customer.receivedDate
+          ? new Date(dto.customer.receivedDate)
+          : undefined,
       });
     }
 
     let vehicle: VehicleDocument | null = null;
-    if (dto.vehicle) {
-      const normalizedPlate = normalizeLicensePlate(dto.vehicle.licensePlate);
-      vehicle = await this.vehicleModel.findOne({
-        licensePlate: normalizedPlate,
-      });
+    const hasVehicleData = Boolean(
+      dto.vehicle &&
+        (dto.vehicle.licensePlate?.trim() ||
+          dto.vehicle.brand?.trim() ||
+          dto.vehicle.model?.trim() ||
+          dto.vehicle.manufactureYear),
+    );
+
+    if (dto.vehicle && hasVehicleData) {
+      if (dto.vehicle.licensePlate?.trim()) {
+        const normalizedPlate = normalizeLicensePlate(dto.vehicle.licensePlate);
+        vehicle = await this.vehicleModel.findOne({
+          licensePlate: normalizedPlate,
+        });
+      }
       if (!vehicle) {
         vehicle = await this.vehicleModel.create({
           ...dto.vehicle,
+          licensePlate: dto.vehicle.licensePlate?.trim() || undefined,
           customerId: customer._id,
         });
       }
@@ -118,15 +132,13 @@ export class CustomersService {
 
     let policy: PolicyDocument | null = null;
     if (dto.policy) {
-      if (!vehicle) {
-        throw new BadRequestException(
-          'Cần thông tin xe (vehicle) để tạo hợp đồng bảo hiểm',
-        );
-      }
       policy = await this.policyModel.create({
         ...dto.policy,
         customerId: customer._id,
-        vehicleId: vehicle._id,
+        vehicleId: vehicle?._id,
+        closedDate: dto.policy.closedDate
+          ? new Date(dto.policy.closedDate)
+          : undefined,
         startDate: new Date(dto.policy.startDate),
         endDate: new Date(dto.policy.endDate),
       });

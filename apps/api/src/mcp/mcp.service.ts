@@ -3,9 +3,9 @@ import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { z } from 'zod';
 import { CustomersService } from '../customers/customers.service';
 import { PoliciesService } from '../policies/policies.service';
-import { CustomerStatus } from '../schemas/customer.schema';
-import { InsuranceType } from '../schemas/policy.schema';
-import { PlateType } from '../schemas/vehicle.schema';
+import { CustomerSource, CustomerStatus } from '../schemas/customer.schema';
+import { InsuranceType, PaymentStatus } from '../schemas/policy.schema';
+import { PlateType, VehicleUsage } from '../schemas/vehicle.schema';
 import { StatsService } from '../stats/stats.service';
 
 @Injectable()
@@ -68,31 +68,32 @@ export class McpRegistryService {
         customer: z.object({
           fullName: z.string(),
           phone: z.string(),
-          zaloName: z.string().optional(),
-          tiktokHandle: z.string().optional(),
           status: z.nativeEnum(CustomerStatus).optional(),
+          source: z.nativeEnum(CustomerSource).optional(),
+          receivedDate: z.string().optional(),
           notes: z.string().optional(),
         }),
         vehicle: z
           .object({
-            licensePlate: z.string(),
+            licensePlate: z.string().optional(),
             plateType: z.nativeEnum(PlateType).optional(),
             brand: z.string().optional(),
             model: z.string().optional(),
             manufactureYear: z.number().int().optional(),
-            chassisNumber: z.string().optional(),
-            engineNumber: z.string().optional(),
+            usageType: z.nativeEnum(VehicleUsage).optional(),
           })
           .optional(),
         policy: z
           .object({
             insuranceType: z.nativeEnum(InsuranceType),
             insurerName: z.string(),
-            policyNumber: z.string().optional(),
+            closedDate: z.string().optional(),
             startDate: z.string(),
             endDate: z.string(),
             premiumAmount: z.number().min(0),
+            commissionRate: z.number().min(0).optional(),
             commissionAmount: z.number().min(0).optional(),
+            paymentStatus: z.nativeEnum(PaymentStatus).optional(),
             isRenewed: z.boolean().optional(),
             notes: z.string().optional(),
           })

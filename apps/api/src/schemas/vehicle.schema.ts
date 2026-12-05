@@ -6,6 +6,13 @@ export type VehicleDocument = HydratedDocument<Vehicle>;
 export enum PlateType {
   WHITE = 'WHITE',
   YELLOW = 'YELLOW',
+  NO_PLATE = 'NO_PLATE',
+  OTHER = 'OTHER',
+}
+
+export enum VehicleUsage {
+  NON_COMMERCIAL = 'NON_COMMERCIAL',
+  COMMERCIAL_TRANSPORT = 'COMMERCIAL_TRANSPORT',
 }
 
 export function normalizeLicensePlate(plate: string): string {
@@ -18,12 +25,10 @@ export class Vehicle {
   customerId!: Types.ObjectId;
 
   @Prop({
-    required: true,
-    unique: true,
     trim: true,
-    set: normalizeLicensePlate,
+    set: (v?: string) => (v ? normalizeLicensePlate(v) : undefined),
   })
-  licensePlate!: string;
+  licensePlate?: string;
 
   @Prop({
     type: String,
@@ -41,11 +46,13 @@ export class Vehicle {
   @Prop()
   manufactureYear?: number;
 
-  @Prop({ trim: true })
-  chassisNumber?: string;
-
-  @Prop({ trim: true })
-  engineNumber?: string;
+  @Prop({
+    type: String,
+    enum: Object.values(VehicleUsage),
+    default: VehicleUsage.NON_COMMERCIAL,
+  })
+  usageType?: VehicleUsage;
 }
 
 export const VehicleSchema = SchemaFactory.createForClass(Vehicle);
+VehicleSchema.index({ licensePlate: 1 }, { unique: true, sparse: true });

@@ -147,9 +147,6 @@ export default function RenewalsPage() {
                           style={{ color: 'var(--text-secondary)' }}
                         >
                           {p.customer?.phone}
-                          {p.customer?.tiktokHandle
-                            ? ` · ${p.customer.tiktokHandle}`
-                            : ''}
                         </div>
                       </td>
                       <td className="py-3 px-4">
