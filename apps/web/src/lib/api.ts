@@ -249,3 +249,14 @@ export const CUSTOMER_STATUS_LABEL: Record<CustomerStatus, string> = {
   EXPIRING_SOON: 'Sắp hết hạn',
   RENEWED: 'Đã gia hạn',
 };
+
+export const VEHICLE_USAGE_LABEL: Record<VehicleUsage, string> = {
+  NON_COMMERCIAL: 'Không kinh doanh',
+  COMMERCIAL_TRANSPORT: 'Kinh doanh vận tải',
+};
+
+export const PAYMENT_STATUS_LABEL: Record<PaymentStatus, string> = {
+  UNPAID: 'Chưa thanh toán',
+  PARTIAL: 'Thanh toán một phần',
+  PAID: 'Đã thanh toán',
+};

@@ -14,6 +14,8 @@ import { CustomerStatus } from '../schemas/customer.schema';
 import { CustomersService } from './customers.service';
 import {
   CreateCustomerBundleDto,
+  CreatePolicyInputDto,
+  CreateVehicleInputDto,
   UpdateCustomerDto,
 } from './dto/customer.dto';
 
@@ -43,6 +45,24 @@ export class CustomersController {
   @Patch(':id')
   update(@Param('id') id: string, @Body() dto: UpdateCustomerDto) {
     return this.customersService.updateCustomer(id, dto);
+  }
+
+  @Post(':id/vehicles')
+  addVehicle(@Param('id') id: string, @Body() dto: CreateVehicleInputDto) {
+    return this.customersService.addVehicle(id, dto);
+  }
+
+  @Patch('vehicles/:vehicleId')
+  updateVehicle(
+    @Param('vehicleId') vehicleId: string,
+    @Body() dto: CreateVehicleInputDto,
+  ) {
+    return this.customersService.updateVehicle(vehicleId, dto);
+  }
+
+  @Post(':id/policies')
+  addPolicy(@Param('id') id: string, @Body() dto: CreatePolicyInputDto) {
+    return this.customersService.addPolicy(id, dto);
   }
 
   @Delete(':id')

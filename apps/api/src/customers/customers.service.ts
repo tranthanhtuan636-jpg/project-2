@@ -57,8 +57,6 @@ export class CustomersService {
       filter.$or = [
         { fullName: regex },
         { phone: regex },
-        { zaloName: regex },
-        { tiktokHandle: regex },
         ...(vehicleCustomerIds.length > 0
           ? [{ _id: { $in: vehicleCustomerIds } }]
           : []),
@@ -179,6 +177,68 @@ export class CustomersService {
       throw new NotFoundException('Không tìm thấy khách hàng');
     }
     return updated;
+  }
+
+  async addVehicle(
+    customerId: string,
+    dto: CreateCustomerBundleDto['vehicle'],
+  ) {
+    if (!Types.ObjectId.isValid(customerId)) {
+      throw new BadRequestException('ID khách hàng không hợp lệ');
+    }
+    const customer = await this.customerModel.findById(customerId);
+    if (!customer) throw new NotFoundException('Không tìm thấy khách hàng');
+
+    return this.vehicleModel.create({
+      ...dto,
+      licensePlate: dto?.licensePlate?.trim() || undefined,
+      customerId: customer._id,
+    });
+  }
+
+  async updateVehicle(
+    vehicleId: string,
+    dto: Partial<NonNullable<CreateCustomerBundleDto['vehicle']>>,
+  ) {
+    if (!Types.ObjectId.isValid(vehicleId)) {
+      throw new BadRequestException('ID xe không hợp lệ');
+    }
+    const updatePayload: Record<string, unknown> = { ...dto };
+    if (dto.licensePlate !== undefined) {
+      updatePayload.licensePlate = dto.licensePlate.trim()
+        ? normalizeLicensePlate(dto.licensePlate)
+        : undefined;
+    }
+    const updated = await this.vehicleModel
+      .findByIdAndUpdate(vehicleId, { $set: updatePayload }, { new: true })
+      .lean();
+    if (!updated) throw new NotFoundException('Không tìm thấy xe');
+    return updated;
+  }
+
+  async addPolicy(
+    customerId: string,
+    dto: NonNullable<CreateCustomerBundleDto['policy']>,
+  ) {
+    if (!Types.ObjectId.isValid(customerId)) {
+      throw new BadRequestException('ID khách hàng không hợp lệ');
+    }
+    const customer = await this.customerModel.findById(customerId);
+    if (!customer) throw new NotFoundException('Không tìm thấy khách hàng');
+
+    const vehicleId =
+      dto.vehicleId && Types.ObjectId.isValid(dto.vehicleId)
+        ? new Types.ObjectId(dto.vehicleId)
+        : undefined;
+
+    return this.policyModel.create({
+      ...dto,
+      customerId: customer._id,
+      vehicleId,
+      closedDate: dto.closedDate ? new Date(dto.closedDate) : undefined,
+      startDate: new Date(dto.startDate),
+      endDate: new Date(dto.endDate),
+    });
   }
 
   async deleteRecord(

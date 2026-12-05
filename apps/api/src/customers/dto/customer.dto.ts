@@ -68,6 +68,10 @@ export class CreateVehicleInputDto {
 }
 
 export class CreatePolicyInputDto {
+  @IsOptional()
+  @IsString()
+  vehicleId?: string;
+
   @IsEnum(InsuranceType)
   insuranceType!: InsuranceType;
 
