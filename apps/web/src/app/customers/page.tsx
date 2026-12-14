@@ -58,7 +58,12 @@ function CustomersContent() {
   const [sourceFilter, setSourceFilter] = useState<string>('');
   const [insurerFilter, setInsurerFilter] = useState<string>('');
   const [expiryFilter, setExpiryFilter] = useState<ExpiryFilter>('');
+  const [yearFilter, setYearFilter] = useState<string>('');
+  const [monthFilter, setMonthFilter] = useState<string>('');
   const [sortBy, setSortBy] = useState<SortOption>('newest');
+
+  const currentYear = new Date().getFullYear();
+  const yearOptions = Array.from({ length: 5 }, (_, i) => currentYear - 2 + i);
 
   const [customers, setCustomers] = useState<CustomerItem[]>([]);
   const [loading, setLoading] = useState(true);
@@ -129,6 +134,25 @@ function CustomersContent() {
         if (expiryFilter === 'expired' && days >= 0) return false;
       }
 
+      if (yearFilter || monthFilter) {
+        const matchDate = (dateStr?: string) => {
+          if (!dateStr) return false;
+          const d = new Date(dateStr);
+          if (Number.isNaN(d.getTime())) return false;
+          if (yearFilter && d.getFullYear() !== Number(yearFilter)) return false;
+          if (monthFilter && d.getMonth() + 1 !== Number(monthFilter)) {
+            return false;
+          }
+          return true;
+        };
+
+        const baseDateMatch = matchDate(c.receivedDate || c.createdAt);
+        const closedPolicyMatch = (c.policies ?? []).some((p) =>
+          matchDate(p.closedDate || p.startDate),
+        );
+        if (!baseDateMatch && !closedPolicyMatch) return false;
+      }
+
       return true;
     });
 
@@ -155,6 +179,8 @@ function CustomersContent() {
     sourceFilter,
     insurerFilter,
     expiryFilter,
+    yearFilter,
+    monthFilter,
     sortBy,
   ]);
 
@@ -254,7 +280,35 @@ function CustomersContent() {
             </button>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2.5">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-7 gap-2.5">
+            <select
+              value={yearFilter}
+              onChange={(e) => setYearFilter(e.target.value)}
+              className={selectClass}
+              style={selectStyle}
+            >
+              <option value="">Tất cả năm</option>
+              {yearOptions.map((y) => (
+                <option key={y} value={String(y)}>
+                  Năm {y}
+                </option>
+              ))}
+            </select>
+
+            <select
+              value={monthFilter}
+              onChange={(e) => setMonthFilter(e.target.value)}
+              className={selectClass}
+              style={selectStyle}
+            >
+              <option value="">Tất cả tháng</option>
+              {Array.from({ length: 12 }, (_, idx) => (
+                <option key={idx + 1} value={String(idx + 1)}>
+                  Tháng {idx + 1}
+                </option>
+              ))}
+            </select>
+
             <select
               value={statusFilter}
               onChange={(e) => setStatusFilter(e.target.value)}
