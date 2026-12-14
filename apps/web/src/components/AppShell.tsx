@@ -4,6 +4,7 @@ import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import {
+  Home,
   LayoutDashboard,
   Users,
   CalendarClock,
@@ -21,7 +22,7 @@ import { clearToken, getToken } from '@/lib/api';
 import { CustomerDrawer } from './CustomerDrawer';
 
 const NAV_ITEMS = [
-  { href: '/', label: 'Tổng quan', icon: LayoutDashboard },
+  { href: '/crm', label: 'Tổng quan', icon: LayoutDashboard },
   { href: '/customers', label: 'Khách hàng & Xe', icon: Users },
   { href: '/renewals', label: 'Lịch gia hạn', icon: CalendarClock },
   { href: '/settings', label: 'Cài đặt & MCP', icon: Settings },
@@ -125,6 +126,18 @@ export function AppShell({
         </div>
 
         <nav className="flex-1 p-3 flex flex-col gap-1">
+          <Link
+            href="/"
+            onClick={() => setSidebarOpen(false)}
+            className="flex items-center gap-3 px-3 py-2 mb-1 rounded-[var(--radius-sm)] text-xs font-medium border hover:opacity-80"
+            style={{
+              borderColor: 'var(--border-subtle)',
+              color: 'var(--text-secondary)',
+            }}
+          >
+            <Home className="w-3.5 h-3.5" />
+            Trang chủ Platform
+          </Link>
           {NAV_ITEMS.map((item) => {
             const active = pathname === item.href;
             const Icon = item.icon;
