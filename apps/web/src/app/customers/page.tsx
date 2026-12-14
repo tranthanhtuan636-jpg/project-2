@@ -11,7 +11,6 @@ import {
   CUSTOMER_SOURCE_LABEL,
   CUSTOMER_STATUS_LABEL,
   CustomerItem,
-  CustomerSource,
   formatDate,
   InsurancePolicy,
 } from '@/lib/api';
@@ -55,8 +54,6 @@ function CustomersContent() {
   const searchParams = useSearchParams();
   const [query, setQuery] = useState(searchParams.get('query') ?? '');
   const [statusFilter, setStatusFilter] = useState<string>('');
-  const [sourceFilter, setSourceFilter] = useState<string>('');
-  const [insurerFilter, setInsurerFilter] = useState<string>('');
   const [expiryFilter, setExpiryFilter] = useState<ExpiryFilter>('');
   const [yearFilter, setYearFilter] = useState<string>('');
   const [monthFilter, setMonthFilter] = useState<string>('');
@@ -87,16 +84,6 @@ function CustomersContent() {
     loadCustomers();
   }, [loadCustomers]);
 
-  const insurerOptions = useMemo(() => {
-    const set = new Set<string>();
-    for (const c of customers) {
-      for (const p of c.policies ?? []) {
-        if (p.insurerName?.trim()) set.add(p.insurerName.trim());
-      }
-    }
-    return Array.from(set).sort();
-  }, [customers]);
-
   const filteredCustomers = useMemo(() => {
     const q = query.trim().toLowerCase();
     const qPlate = q.replace(/[\s.-]+/g, '');
@@ -112,16 +99,6 @@ function CustomersContent() {
       }
 
       if (statusFilter && c.status !== statusFilter) return false;
-      if (sourceFilter && c.source !== sourceFilter) return false;
-
-      if (
-        insurerFilter &&
-        !(c.policies ?? []).some(
-          (p) => p.insurerName?.trim() === insurerFilter,
-        )
-      ) {
-        return false;
-      }
 
       if (expiryFilter) {
         const nearest = getNearestTrackedPolicy(c.policies);
@@ -176,8 +153,6 @@ function CustomersContent() {
     customers,
     query,
     statusFilter,
-    sourceFilter,
-    insurerFilter,
     expiryFilter,
     yearFilter,
     monthFilter,
@@ -280,7 +255,7 @@ function CustomersContent() {
             </button>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-7 gap-2.5">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2.5">
             <select
               value={yearFilter}
               onChange={(e) => setYearFilter(e.target.value)}
@@ -321,36 +296,6 @@ function CustomersContent() {
               <option value="QUOTED">Đã gửi báo giá</option>
               <option value="CLOSED">Đã chốt</option>
               <option value="FAILED">Không thành công</option>
-            </select>
-
-            <select
-              value={sourceFilter}
-              onChange={(e) => setSourceFilter(e.target.value)}
-              className={selectClass}
-              style={selectStyle}
-            >
-              <option value="">Tất cả nguồn</option>
-              {(Object.keys(CUSTOMER_SOURCE_LABEL) as CustomerSource[]).map(
-                (s) => (
-                  <option key={s} value={s}>
-                    {CUSTOMER_SOURCE_LABEL[s]}
-                  </option>
-                ),
-              )}
-            </select>
-
-            <select
-              value={insurerFilter}
-              onChange={(e) => setInsurerFilter(e.target.value)}
-              className={selectClass}
-              style={selectStyle}
-            >
-              <option value="">Tất cả hãng bảo hiểm</option>
-              {insurerOptions.map((ins) => (
-                <option key={ins} value={ins}>
-                  {ins}
-                </option>
-              ))}
             </select>
 
             <select
