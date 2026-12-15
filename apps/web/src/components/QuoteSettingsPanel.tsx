@@ -12,7 +12,12 @@ import {
   Package,
   Pencil,
   Search,
+  Upload,
+  Link2,
+  X,
 } from 'lucide-react';
+import { apiFetch } from '@/lib/api';
+import { parseWorkbookToQuoteConfig } from '@/lib/excelQuoteImporter';
 import {
   CommissionRow,
   inferInsurerFromPackage,
@@ -75,6 +80,11 @@ export function QuoteSettingsPanel({
     confirmLabel: string;
     onConfirm: () => void;
   } | null>(null);
+
+  // Import Excel / Google Sheet Modal State
+  const [importOpen, setImportOpen] = useState(false);
+  const [gsheetUrl, setGsheetUrl] = useState('');
+  const [importing, setImporting] = useState(false);
 
   // ============================================================================
   // TAB 1: CƠ CHẾ HOA HỒNG (Hãng -> Chi nhánh -> Bảng cơ chế)
@@ -320,6 +330,61 @@ export function QuoteSettingsPanel({
     setVehicleEditMode(false);
   };
 
+  const handleImportBuffer = async (buffer: ArrayBuffer) => {
+    const { config: nextConfig, summary } = parseWorkbookToQuoteConfig(
+      buffer,
+      draft,
+    );
+    setDraft(nextConfig);
+    await onSave(nextConfig);
+    setImportOpen(false);
+    setGsheetUrl('');
+    showToast(
+      `Đã import thành công: ${summary.rates} biểu phí, ${summary.commissions} cơ chế, ${summary.vehicles} mẫu xe`,
+    );
+  };
+
+  const handleFileImport = async (file: File) => {
+    setImporting(true);
+    try {
+      const buffer = await file.arrayBuffer();
+      await handleImportBuffer(buffer);
+    } catch (err) {
+      showToast(
+        err instanceof Error ? err.message : 'Không thể đọc file Excel',
+        'error',
+      );
+    } finally {
+      setImporting(false);
+    }
+  };
+
+  const handleGoogleSheetImport = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!gsheetUrl.trim()) return;
+    setImporting(true);
+    try {
+      const res = await apiFetch<{ base64: string }>(
+        '/quotes/config/fetch-gsheet',
+        {
+          method: 'POST',
+          body: JSON.stringify({ url: gsheetUrl.trim() }),
+        },
+      );
+      const bin = atob(res.base64);
+      const bytes = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+      await handleImportBuffer(bytes.buffer);
+    } catch (err) {
+      showToast(
+        err instanceof Error ? err.message : 'Không thể tải Google Sheet',
+        'error',
+      );
+    } finally {
+      setImporting(false);
+    }
+  };
+
   const inputClass =
     'px-2.5 py-1.5 text-xs rounded-[var(--radius-sm)] border outline-none';
   const inputStyle = {
@@ -364,10 +429,24 @@ export function QuoteSettingsPanel({
           })}
         </div>
 
-        <button
-          type="button"
-          onClick={() =>
-            setConfirmState({
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={() => setImportOpen(true)}
+            className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium rounded-[var(--radius-sm)] border hover:opacity-80"
+            style={{
+              backgroundColor: 'var(--bg-elevated)',
+              borderColor: 'var(--border-subtle)',
+            }}
+          >
+            <Upload className="w-3.5 h-3.5" />
+            Import Excel / Google Sheet
+          </button>
+
+          <button
+            type="button"
+            onClick={() =>
+              setConfirmState({
               title: 'Khôi phục mặc định',
               message:
                 'Bạn có chắc chắn muốn khôi phục toàn bộ cơ chế hoa hồng, biểu phí và danh mục xe về bản gốc Excel?',
@@ -387,6 +466,7 @@ export function QuoteSettingsPanel({
           <RotateCcw className="w-3.5 h-3.5" />
           Khôi phục mặc định
         </button>
+        </div>
       </div>
 
       {/* ===================================================================== */}
@@ -2065,6 +2145,98 @@ export function QuoteSettingsPanel({
             </div>
           )}
         </section>
+      )}
+
+      {/* Import Excel / Google Sheet Modal */}
+      {importOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/40">
+          <div
+            className="w-full max-w-md rounded-[var(--radius-md)] border p-5 flex flex-col gap-4"
+            style={{
+              backgroundColor: 'var(--bg-elevated)',
+              borderColor: 'var(--border-subtle)',
+            }}
+          >
+            <div className="flex items-center justify-between">
+              <h4 className="text-sm font-semibold">
+                Import Excel (.xlsx) hoặc Google Sheet
+              </h4>
+              <button
+                type="button"
+                onClick={() => setImportOpen(false)}
+                className="p-1 rounded hover:opacity-80"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div
+              onDragOver={(e) => e.preventDefault()}
+              onDrop={(e) => {
+                e.preventDefault();
+                const file = e.dataTransfer.files?.[0];
+                if (file) handleFileImport(file);
+              }}
+              className="rounded-[var(--radius-sm)] border border-dashed p-5 text-center flex flex-col items-center gap-2"
+              style={{
+                backgroundColor: 'var(--bg-surface)',
+                borderColor: 'var(--border-subtle)',
+              }}
+            >
+              <Upload
+                className="w-6 h-6"
+                style={{ color: 'var(--accent-primary)' }}
+              />
+              <p className="text-xs font-medium">
+                Kéo thả file <code>.xlsx</code> vào đây hoặc chọn file
+              </p>
+              <label
+                className="mt-1 px-3 py-1.5 text-xs font-medium text-white rounded-[var(--radius-sm)] cursor-pointer"
+                style={{ backgroundColor: 'var(--accent-primary)' }}
+              >
+                {importing ? 'Đang xử lý...' : 'Chọn file .xlsx'}
+                <input
+                  type="file"
+                  accept=".xlsx,.xls"
+                  disabled={importing}
+                  className="hidden"
+                  onChange={(e) => {
+                    const file = e.target.files?.[0];
+                    if (file) handleFileImport(file);
+                  }}
+                />
+              </label>
+            </div>
+
+            <form
+              onSubmit={handleGoogleSheetImport}
+              className="flex flex-col gap-2 pt-2 border-t"
+              style={{ borderColor: 'var(--border-subtle)' }}
+            >
+              <label className="text-xs font-medium flex items-center gap-1.5">
+                <Link2 className="w-3.5 h-3.5" />
+                Hoặc dán link Google Sheet (chia sẻ công khai)
+              </label>
+              <div className="flex gap-2">
+                <input
+                  value={gsheetUrl}
+                  onChange={(e) => setGsheetUrl(e.target.value)}
+                  placeholder="https://docs.google.com/spreadsheets/d/..."
+                  className={`${inputClass} flex-1`}
+                  style={inputStyle}
+                />
+                <button
+                  type="submit"
+                  disabled={importing || !gsheetUrl.trim()}
+                  className="px-3 py-1.5 text-xs font-medium text-white rounded-[var(--radius-sm)] disabled:opacity-50"
+                  style={{ backgroundColor: 'var(--accent-primary)' }}
+                >
+                  Nạp
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
       )}
 
       {/* Confirm Dialog Modal */}
