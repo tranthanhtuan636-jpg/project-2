@@ -10,21 +10,23 @@ import {
   ShieldCheck,
   Car,
   FileText,
+  Settings,
 } from 'lucide-react';
-import { formatVND, getToken } from '@/lib/api';
+import { apiFetch, formatVND, getToken } from '@/lib/api';
 import {
   buildCustomerQuoteMessage,
   calculateHullQuotes,
   calculateTndsQuotes,
   EngineCategory,
   getAgeGroupLabel,
+  getDefaultQuoteConfig,
   getVehicleAge,
   PlateColor,
+  QuoteConfigState,
   SeatAddonType,
-  TNDS_VEHICLES,
-  VEHICLE_CATALOG,
   VehicleCategory,
 } from '@/lib/quoteCalculator';
+import { QuoteSettingsPanel } from '@/components/QuoteSettingsPanel';
 import { useToast } from '@/components/Toast';
 
 function formatThousands(raw: string): string {
@@ -41,18 +43,63 @@ function parseThousands(formatted: string): number {
 export default function QuotesPage() {
   const router = useRouter();
   const { showToast } = useToast();
-  const [activeTab, setActiveTab] = useState<'hull' | 'tnds'>('hull');
+  const [activeTab, setActiveTab] = useState<'hull' | 'tnds' | 'settings'>('hull');
+  const [config, setConfig] = useState<QuoteConfigState>(() =>
+    getDefaultQuoteConfig(),
+  );
+  const [savingConfig, setSavingConfig] = useState(false);
 
   useEffect(() => {
     if (!getToken()) {
       router.replace('/login');
+      return;
     }
+    apiFetch<QuoteConfigState | null>('/quotes/config')
+      .then((res) => {
+        if (res && Array.isArray(res.rates) && res.rates.length > 0) {
+          setConfig(res);
+        }
+      })
+      .catch(() => undefined);
   }, [router]);
+
+  const handleSaveConfig = async (next: QuoteConfigState) => {
+    setSavingConfig(true);
+    try {
+      const saved = await apiFetch<QuoteConfigState>('/quotes/config', {
+        method: 'PUT',
+        body: JSON.stringify(next),
+      });
+      setConfig(saved ?? next);
+      showToast('Đã lưu cài đặt biểu phí & hoa hồng');
+    } catch (err) {
+      showToast(
+        err instanceof Error ? err.message : 'Lưu cài đặt thất bại',
+        'error',
+      );
+    } finally {
+      setSavingConfig(false);
+    }
+  };
+
+  const handleResetConfig = async () => {
+    try {
+      await apiFetch('/quotes/config/reset', { method: 'POST' });
+      const def = getDefaultQuoteConfig();
+      setConfig(def);
+      showToast('Đã khôi phục biểu phí mặc định từ Excel');
+    } catch (err) {
+      showToast(
+        err instanceof Error ? err.message : 'Khôi phục thất bại',
+        'error',
+      );
+    }
+  };
 
   // Catalog dropdowns
   const brands = useMemo(
-    () => Array.from(new Set(VEHICLE_CATALOG.map((v) => v.brand))).sort(),
-    [],
+    () => Array.from(new Set(config.vehicles.map((v) => v.brand))).sort(),
+    [config.vehicles],
   );
 
   const [brand, setBrand] = useState('Hyundai');
@@ -60,19 +107,19 @@ export default function QuotesPage() {
     () =>
       Array.from(
         new Set(
-          VEHICLE_CATALOG.filter((v) => v.brand === brand).map((v) => v.model),
+          config.vehicles.filter((v) => v.brand === brand).map((v) => v.model),
         ),
       ),
-    [brand],
+    [config.vehicles, brand],
   );
 
   const [model, setModel] = useState('Accent');
   const versionsForModel = useMemo(
     () =>
-      VEHICLE_CATALOG.filter(
-        (v) => v.brand === brand && v.model === model,
-      ).map((v) => v.version),
-    [brand, model],
+      config.vehicles
+        .filter((v) => v.brand === brand && v.model === model)
+        .map((v) => v.version),
+    [config.vehicles, brand, model],
   );
   const [version, setVersion] = useState('1.4 AT Tiêu chuẩn');
 
@@ -80,9 +127,7 @@ export default function QuotesPage() {
   const [vehicleValueInput, setVehicleValueInput] = useState('300.000.000');
   const [firstRegYear, setFirstRegYear] = useState(2020);
   const [plate, setPlate] = useState<PlateColor>('Trắng');
-  const [insurerFilter, setInsurerFilter] = useState<
-    'Tất cả' | 'Bảo Minh' | 'PVI' | 'PJICO' | 'Bảo Việt'
-  >('Tất cả');
+  const [insurerFilter, setInsurerFilter] = useState<string>('Tất cả');
   const [baoVietCustomerType, setBaoVietCustomerType] = useState<
     'Cá nhân' | 'Tổ chức'
   >('Cá nhân');
@@ -102,13 +147,13 @@ export default function QuotesPage() {
 
   // TNDS inputs
   const tndsPurposes = useMemo(
-    () => Array.from(new Set(TNDS_VEHICLES.map((v) => v.purpose))),
-    [],
+    () => Array.from(new Set(config.tndsVehicles.map((v) => v.purpose))),
+    [config.tndsVehicles],
   );
   const [tndsPurpose, setTndsPurpose] = useState('Không kinh doanh vận tải');
   const tndsVehicleOptions = useMemo(
-    () => TNDS_VEHICLES.filter((v) => v.purpose === tndsPurpose),
-    [tndsPurpose],
+    () => config.tndsVehicles.filter((v) => v.purpose === tndsPurpose),
+    [config.tndsVehicles, tndsPurpose],
   );
   const [tndsVehicleType, setTndsVehicleType] = useState(
     'Loại xe dưới 6 chỗ ngồi',
@@ -119,10 +164,10 @@ export default function QuotesPage() {
   const handleBrandChange = (newBrand: string) => {
     setBrand(newBrand);
     const firstModel =
-      VEHICLE_CATALOG.find((v) => v.brand === newBrand)?.model ?? '';
+      config.vehicles.find((v) => v.brand === newBrand)?.model ?? '';
     setModel(firstModel);
     const firstVer =
-      VEHICLE_CATALOG.find(
+      config.vehicles.find(
         (v) => v.brand === newBrand && v.model === firstModel,
       )?.version ?? '';
     setVersion(firstVer);
@@ -131,7 +176,7 @@ export default function QuotesPage() {
   const handleModelChange = (newModel: string) => {
     setModel(newModel);
     const firstVer =
-      VEHICLE_CATALOG.find(
+      config.vehicles.find(
         (v) => v.brand === brand && v.model === newModel,
       )?.version ?? '';
     setVersion(firstVer);
@@ -140,7 +185,8 @@ export default function QuotesPage() {
   const handleTndsPurposeChange = (newPurpose: string) => {
     setTndsPurpose(newPurpose);
     const firstType =
-      TNDS_VEHICLES.find((v) => v.purpose === newPurpose)?.vehicleType ?? '';
+      config.tndsVehicles.find((v) => v.purpose === newPurpose)?.vehicleType ??
+      '';
     setTndsVehicleType(firstType);
   };
 
@@ -149,24 +195,27 @@ export default function QuotesPage() {
 
   const hullRows = useMemo(
     () =>
-      calculateHullQuotes({
-        brand,
-        model,
-        version,
-        vehicleValue: parseThousands(vehicleValueInput),
-        firstRegYear,
-        plate,
-        insurerFilter,
-        baoVietCustomerType,
-        pviStatus,
-        vehicleCategory,
-        engineCategory,
-        isTechCar,
-        enableShip: enableHullShip,
-        shipFee: parseThousands(hullShipInput),
-        desiredProfit: parseThousands(desiredProfitInput),
-        seatType,
-      }),
+      calculateHullQuotes(
+        {
+          brand,
+          model,
+          version,
+          vehicleValue: parseThousands(vehicleValueInput),
+          firstRegYear,
+          plate,
+          insurerFilter,
+          baoVietCustomerType,
+          pviStatus,
+          vehicleCategory,
+          engineCategory,
+          isTechCar,
+          enableShip: enableHullShip,
+          shipFee: parseThousands(hullShipInput),
+          desiredProfit: parseThousands(desiredProfitInput),
+          seatType,
+        },
+        config,
+      ),
     [
       brand,
       model,
@@ -184,6 +233,7 @@ export default function QuotesPage() {
       hullShipInput,
       desiredProfitInput,
       seatType,
+      config,
     ],
   );
 
@@ -209,12 +259,15 @@ export default function QuotesPage() {
 
   const tndsResult = useMemo(
     () =>
-      calculateTndsQuotes({
-        vehicleType: tndsVehicleType,
-        enableShip: enableTndsShip,
-        shipFee: parseThousands(tndsShipInput),
-      }),
-    [tndsVehicleType, enableTndsShip, tndsShipInput],
+      calculateTndsQuotes(
+        {
+          vehicleType: tndsVehicleType,
+          enableShip: enableTndsShip,
+          shipFee: parseThousands(tndsShipInput),
+        },
+        config,
+      ),
+    [tndsVehicleType, enableTndsShip, tndsShipInput, config],
   );
 
   const lowestTndsCompanyPay = useMemo(
@@ -323,9 +376,37 @@ export default function QuotesPage() {
             <FileText className="w-4 h-4" />
             Bảo hiểm TNDS Bắt buộc (NĐ 67/2023)
           </button>
+
+          <button
+            type="button"
+            onClick={() => setActiveTab('settings')}
+            className="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium rounded-[var(--radius-sm)] border"
+            style={{
+              backgroundColor:
+                activeTab === 'settings'
+                  ? 'var(--accent-primary)'
+                  : 'var(--bg-elevated)',
+              borderColor:
+                activeTab === 'settings'
+                  ? 'var(--accent-primary)'
+                  : 'var(--border-subtle)',
+              color:
+                activeTab === 'settings' ? '#ffffff' : 'var(--text-secondary)',
+            }}
+          >
+            <Settings className="w-4 h-4" />
+            Cài đặt Biểu phí &amp; Hoa hồng
+          </button>
         </div>
 
-        {activeTab === 'hull' ? (
+        {activeTab === 'settings' ? (
+          <QuoteSettingsPanel
+            config={config}
+            onSave={handleSaveConfig}
+            onReset={handleResetConfig}
+            saving={savingConfig}
+          />
+        ) : activeTab === 'hull' ? (
           <div className="flex flex-col gap-5">
             {/* Input Card */}
             <section
@@ -486,19 +567,16 @@ export default function QuotesPage() {
                   <label className="block text-xs mb-1">Hãng bảo hiểm</label>
                   <select
                     value={insurerFilter}
-                    onChange={(e) =>
-                      setInsurerFilter(
-                        e.target.value as typeof insurerFilter,
-                      )
-                    }
+                    onChange={(e) => setInsurerFilter(e.target.value)}
                     className={inputClass}
                     style={inputStyle}
                   >
                     <option value="Tất cả">Tất cả</option>
-                    <option value="Bảo Minh">Bảo Minh</option>
-                    <option value="PVI">PVI</option>
-                    <option value="PJICO">PJICO</option>
-                    <option value="Bảo Việt">Bảo Việt</option>
+                    {config.insurers.map((ins) => (
+                      <option key={ins} value={ins}>
+                        {ins}
+                      </option>
+                    ))}
                   </select>
                 </div>
 

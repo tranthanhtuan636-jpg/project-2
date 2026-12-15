@@ -6,6 +6,90 @@ export interface VehicleCatalogItem {
   version: string;
 }
 
+export interface RateRow {
+  insurer?: string;
+  branch?: string;
+  package: string;
+  plate: string;
+  customerType: string;
+  pviStatus: string;
+  minValue: number;
+  maxValue: number;
+  minAge: number;
+  maxAge: number;
+  rate: number;
+  minFee: number;
+  note: string;
+}
+
+export interface CommissionRow {
+  insurer: string;
+  type: string;
+  category: string;
+  valueCondition: string;
+  rate: number;
+  note: string;
+}
+
+export interface TndsVehicleRow {
+  purpose: string;
+  vehicleType: string;
+  listedFee: number;
+}
+
+export interface TndsInsurerRow {
+  insurer: string;
+  commissionRate: number;
+}
+
+export interface BranchItem {
+  insurer: string;
+  name: string;
+}
+
+export interface QuoteConfigState {
+  insurers: string[];
+  branches: BranchItem[];
+  rates: RateRow[];
+  commissions: CommissionRow[];
+  vehicles: VehicleCatalogItem[];
+  tndsVehicles: TndsVehicleRow[];
+  tndsInsurers: TndsInsurerRow[];
+}
+
+export function inferInsurerFromPackage(pkg: string): string {
+  if (pkg.startsWith('Bảo Minh')) return 'Bảo Minh';
+  if (pkg.startsWith('Bảo Việt')) return 'Bảo Việt';
+  if (pkg.startsWith('PJICO')) return 'PJICO';
+  if (pkg.startsWith('PVI')) return 'PVI';
+  return pkg.split(' - ')[0].trim();
+}
+
+const DEFAULT_BRANCHES: BranchItem[] = [
+  { insurer: 'Bảo Minh', name: 'Bảo Minh Tràng An + Gia Định' },
+  { insurer: 'Bảo Minh', name: 'Bảo Minh Sài Gòn' },
+  { insurer: 'PVI', name: 'PVI Đông Sài Gòn (Bình Dương)' },
+  { insurer: 'PVI', name: 'PVI Thăng Long' },
+  { insurer: 'PJICO', name: 'PJICO Gia Định' },
+  { insurer: 'PJICO', name: 'PJICO Đông Đô' },
+  { insurer: 'Bảo Việt', name: 'Bảo Việt (Mặc định)' },
+];
+
+export function getDefaultQuoteConfig(): QuoteConfigState {
+  return {
+    insurers: ['Bảo Minh', 'PVI', 'PJICO', 'Bảo Việt'],
+    branches: DEFAULT_BRANCHES,
+    rates: (quoteData.rates as RateRow[]).map((r) => ({
+      ...r,
+      insurer: inferInsurerFromPackage(r.package),
+    })),
+    commissions: quoteData.commissions as CommissionRow[],
+    vehicles: quoteData.vehicles as VehicleCatalogItem[],
+    tndsVehicles: quoteData.tndsVehicles as TndsVehicleRow[],
+    tndsInsurers: quoteData.tndsInsurers as TndsInsurerRow[],
+  };
+}
+
 export type PlateColor = 'Trắng' | 'Vàng';
 export type VehicleCategory =
   | 'Xe chở người dưới 9 chỗ'
@@ -32,7 +116,7 @@ export interface HullQuoteInput {
   vehicleValue: number;
   firstRegYear: number;
   plate: PlateColor;
-  insurerFilter: 'Tất cả' | 'Bảo Minh' | 'PVI' | 'PJICO' | 'Bảo Việt';
+  insurerFilter: string;
   baoVietCustomerType: 'Cá nhân' | 'Tổ chức';
   pviStatus: 'Tổn thất ≤55%' | 'Tham gia lần đầu / tổn thất >55%';
   vehicleCategory: VehicleCategory;
@@ -64,9 +148,6 @@ export interface TndsQuoteRow {
   companyPay: number;
 }
 
-export const VEHICLE_CATALOG = quoteData.vehicles as VehicleCatalogItem[];
-export const TNDS_VEHICLES = quoteData.tndsVehicles;
-
 export function getVehicleAge(firstRegYear: number): number {
   const currentYear = new Date().getFullYear();
   return Math.max(0, currentYear - firstRegYear);
@@ -79,15 +160,45 @@ export function getAgeGroupLabel(age: number): string {
   return 'Từ 10 năm trở lên';
 }
 
-function getCommissionRate(packageName: string, vehicleValue: number): number {
-  if (packageName.startsWith('Bảo Minh')) return 0.18;
-  if (packageName.startsWith('PVI')) {
-    return vehicleValue < 700_000_000 ? 0.13 : 0.17;
+function getCommissionRate(
+  packageName: string,
+  vehicleValue: number,
+  commissions: CommissionRow[],
+): number {
+  const findRate = (keyword: string, condIncludes?: string) =>
+    commissions.find(
+      (c) =>
+        c.type === 'Vật chất' &&
+        c.insurer.toLowerCase().includes(keyword.toLowerCase()) &&
+        (!condIncludes || c.valueCondition.includes(condIncludes)),
+    )?.rate;
+
+  if (packageName.startsWith('Bảo Minh')) {
+    return findRate('Bảo Minh') ?? 0.18;
   }
-  if (packageName === 'PJICO - Xe công nghệ') return 0.13;
-  if (packageName.startsWith('PJICO')) return 0.16;
-  if (packageName.startsWith('Bảo Việt')) return 0.16;
-  return 0.18;
+  if (packageName.startsWith('PVI')) {
+    return vehicleValue < 700_000_000
+      ? findRate('PVI Đông Sài Gòn', '< 700') ?? 0.13
+      : findRate('PVI Đông Sài Gòn', '≥ 700') ?? 0.17;
+  }
+  if (packageName === 'PJICO - Xe công nghệ') {
+    return (
+      commissions.find(
+        (c) =>
+          c.type === 'Vật chất' &&
+          c.insurer.includes('PJICO Gia Định') &&
+          c.category === 'Taxi',
+      )?.rate ?? 0.13
+    );
+  }
+  if (packageName.startsWith('PJICO')) {
+    return findRate('PJICO Gia Định') ?? 0.16;
+  }
+  if (packageName.startsWith('Bảo Việt')) {
+    return findRate('Bảo Việt') ?? 0.16;
+  }
+  const ins = inferInsurerFromPackage(packageName);
+  return findRate(ins) ?? 0.18;
 }
 
 function getTndsAddon(plate: PlateColor, seatType: SeatAddonType): number {
@@ -95,13 +206,18 @@ function getTndsAddon(plate: PlateColor, seatType: SeatAddonType): number {
   return seatType === '4c' ? 200_000 : 400_000;
 }
 
-function resolvePackages(input: HullQuoteInput): string[] {
+function resolvePackages(
+  input: HullQuoteInput,
+  config: QuoteConfigState,
+): string[] {
   const packages: string[] = [];
   const isEv = input.engineCategory !== 'Xe xăng';
   const cat = input.vehicleCategory;
 
-  // 1. Bảo Minh
-  if (input.insurerFilter === 'Tất cả' || input.insurerFilter === 'Bảo Minh') {
+  const allow = (ins: string) =>
+    input.insurerFilter === 'Tất cả' || input.insurerFilter === ins;
+
+  if (allow('Bảo Minh')) {
     if (isEv) {
       packages.push(
         cat === 'Xe bán tải (Pickup)'
@@ -123,11 +239,7 @@ function resolvePackages(input: HullQuoteInput): string[] {
     }
   }
 
-  // 2. PVI
-  if (
-    (input.insurerFilter === 'Tất cả' || input.insurerFilter === 'PVI') &&
-    cat !== 'Xe từ 9 chỗ trở lên'
-  ) {
+  if (allow('PVI') && cat !== 'Xe từ 9 chỗ trở lên') {
     if (cat === 'Xe bán tải (Pickup)') packages.push('PVI - Pickup');
     else if (cat === 'Xe tải chở hàng') packages.push('PVI - Xe tải');
     else if (cat === 'Xe đầu kéo') packages.push('PVI - Xe đầu kéo');
@@ -135,11 +247,7 @@ function resolvePackages(input: HullQuoteInput): string[] {
     else packages.push('PVI');
   }
 
-  // 3. PJICO
-  if (
-    (input.insurerFilter === 'Tất cả' || input.insurerFilter === 'PJICO') &&
-    cat !== 'Xe từ 9 chỗ trở lên'
-  ) {
+  if (allow('PJICO') && cat !== 'Xe từ 9 chỗ trở lên') {
     if (input.isTechCar) packages.push('PJICO - Xe công nghệ');
     else if (cat === 'Xe bán tải (Pickup)') packages.push('PJICO - Pickup');
     else if (cat === 'Xe tải chở hàng') packages.push('PJICO - Xe tải');
@@ -148,8 +256,7 @@ function resolvePackages(input: HullQuoteInput): string[] {
     else packages.push('PJICO');
   }
 
-  // 4. Bảo Việt
-  if (input.insurerFilter === 'Tất cả' || input.insurerFilter === 'Bảo Việt') {
+  if (allow('Bảo Việt')) {
     if (isEv && input.engineCategory.startsWith('VinFast')) {
       const isYellow = input.plate === 'Vàng';
       const prefix = isYellow
@@ -184,12 +291,29 @@ function resolvePackages(input: HullQuoteInput): string[] {
     }
   }
 
+  // Custom added insurers
+  const coreInsurers = new Set(['Bảo Minh', 'PVI', 'PJICO', 'Bảo Việt']);
+  for (const ins of config.insurers) {
+    if (coreInsurers.has(ins) || !allow(ins)) continue;
+    const customPkgs = Array.from(
+      new Set(
+        config.rates
+          .filter((r) => (r.insurer ?? inferInsurerFromPackage(r.package)) === ins)
+          .map((r) => r.package),
+      ),
+    );
+    packages.push(...customPkgs);
+  }
+
   return packages;
 }
 
-export function calculateHullQuotes(input: HullQuoteInput): HullQuoteRow[] {
+export function calculateHullQuotes(
+  input: HullQuoteInput,
+  config: QuoteConfigState = getDefaultQuoteConfig(),
+): HullQuoteRow[] {
   const age = getVehicleAge(input.firstRegYear);
-  const packages = resolvePackages(input);
+  const packages = resolvePackages(input, config);
   const shipCost = input.enableShip ? input.shipFee : 0;
   const tndsAddon = getTndsAddon(input.plate, input.seatType);
 
@@ -201,19 +325,23 @@ export function calculateHullQuotes(input: HullQuoteInput): HullQuoteRow[] {
       : 'ALL';
     const targetPviStatus = pkg.startsWith('PVI') ? input.pviStatus : 'ALL';
 
-    const matched = quoteData.rates.find(
+    const matched = config.rates.find(
       (r) =>
         r.package === pkg &&
         r.plate === input.plate &&
-        r.customerType === targetCustomerType &&
-        r.pviStatus === targetPviStatus &&
+        (r.customerType === targetCustomerType || r.customerType === 'ALL') &&
+        (r.pviStatus === targetPviStatus || r.pviStatus === 'ALL') &&
         r.minValue <= input.vehicleValue &&
         r.maxValue > input.vehicleValue &&
         r.minAge <= age &&
         r.maxAge > age,
     );
 
-    const commissionRate = getCommissionRate(pkg, input.vehicleValue);
+    const commissionRate = getCommissionRate(
+      pkg,
+      input.vehicleValue,
+      config.commissions,
+    );
 
     if (!matched) {
       return {
@@ -257,18 +385,21 @@ export function calculateHullQuotes(input: HullQuoteInput): HullQuoteRow[] {
   });
 }
 
-export function calculateTndsQuotes(params: {
-  vehicleType: string;
-  enableShip: boolean;
-  shipFee: number;
-}): { listedFee: number; rows: TndsQuoteRow[] } {
-  const found = quoteData.tndsVehicles.find(
+export function calculateTndsQuotes(
+  params: {
+    vehicleType: string;
+    enableShip: boolean;
+    shipFee: number;
+  },
+  config: QuoteConfigState = getDefaultQuoteConfig(),
+): { listedFee: number; rows: TndsQuoteRow[] } {
+  const found = config.tndsVehicles.find(
     (v) => v.vehicleType === params.vehicleType,
   );
   const listedFee = found?.listedFee ?? 480_700;
   const shipCost = params.enableShip ? params.shipFee : 0;
 
-  const rows: TndsQuoteRow[] = quoteData.tndsInsurers.map((ins) => {
+  const rows: TndsQuoteRow[] = config.tndsInsurers.map((ins) => {
     const commissionAmount = Math.round((listedFee / 1.1) * ins.commissionRate);
     const companyPay = Math.round(listedFee - commissionAmount + shipCost);
     return {

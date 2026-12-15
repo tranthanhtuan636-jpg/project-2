@@ -6,6 +6,7 @@ import { CustomersModule } from './customers/customers.module';
 import { HealthController } from './health/health.controller';
 import { McpModule } from './mcp/mcp.module';
 import { PoliciesModule } from './policies/policies.module';
+import { QuotesModule } from './quotes/quotes.module';
 import { StatsModule } from './stats/stats.module';
 
 @Module({
@@ -24,6 +25,7 @@ import { StatsModule } from './stats/stats.module';
     AuthModule,
     CustomersModule,
     PoliciesModule,
+    QuotesModule,
     StatsModule,
     McpModule,
   ],
